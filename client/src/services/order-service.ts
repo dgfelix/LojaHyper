@@ -1,6 +1,14 @@
 import type { IOrderRequest, IOrderResponse, IResponse } from "@/commons/types";
 import { api } from "@/lib/axios";
 
+export interface PageResponse<T> {
+    content: T[];
+    totalElements: number;
+    totalPages: number;
+    number: number;
+    size: number;
+}
+
 const create = async (order: IOrderRequest): Promise<IResponse> => {
     try {
         const { data } = await api.post<IOrderResponse>("/orders", order);
@@ -20,5 +28,17 @@ const findAll = async (): Promise<IResponse> => {
     }
 };
 
-const OrderService = { create, findAll };
+/** Paginado (RNF05). sort no formato "campo,asc|desc" (ex.: "date,desc"). */
+const findPage = async (
+    page: number,
+    size: number,
+    sort?: string
+): Promise<PageResponse<IOrderResponse>> => {
+    const params: Record<string, string | number> = { page, size };
+    if (sort) params.sort = sort;
+    const { data } = await api.get<PageResponse<IOrderResponse>>("/orders/page", { params });
+    return data;
+};
+
+const OrderService = { create, findAll, findPage };
 export default OrderService;

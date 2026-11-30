@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { Toast } from "primereact/toast";
 import { ProgressSpinner } from "primereact/progressspinner";
 import { Button } from "primereact/button";
+import { Paginator } from "primereact/paginator";
+import type { PaginatorPageChangeEvent } from "primereact/paginator";
 import { useNavigate } from "react-router-dom";
 import OrderService from "@/services/order-service";
 import type { IOrderResponse } from "@/commons/types";
@@ -45,30 +47,37 @@ export const OrdersPage = () => {
     const toast    = useRef<Toast>(null);
 
     const [orders, setOrders]     = useState<IOrderResponse[]>([]);
+    const [totalRecords, setTotalRecords] = useState(0);
+    const [first, setFirst]       = useState(0);
+    const [rows, setRows]         = useState(5);
     const [loading, setLoading]   = useState(true);
     const [expanded, setExpanded] = useState<Set<number>>(new Set());
 
-    useEffect(() => {
-        const load = async () => {
-            setLoading(true);
-            const res = await OrderService.findAll();
-            if (res.success && Array.isArray(res.data)) {
-                const sorted = (res.data as IOrderResponse[]).sort(
-                    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-                );
-                setOrders(sorted);
-            } else {
-                toast.current?.show({
-                    severity: "error",
-                    summary: "Erro",
-                    detail: "Não foi possível carregar os pedidos.",
-                    life: 4000,
-                });
-            }
+    const load = useCallback(async () => {
+        setLoading(true);
+        try {
+            const page = Math.floor(first / rows);
+            const data = await OrderService.findPage(page, rows, "date,desc");
+            setOrders(data.content);
+            setTotalRecords(data.totalElements);
+        } catch {
+            toast.current?.show({
+                severity: "error",
+                summary: "Erro",
+                detail: "Não foi possível carregar os pedidos.",
+                life: 4000,
+            });
+        } finally {
             setLoading(false);
-        };
-        load();
-    }, []);
+        }
+    }, [first, rows]);
+
+    useEffect(() => { load(); }, [load]);
+
+    const onPageChange = (e: PaginatorPageChangeEvent) => {
+        setFirst(e.first);
+        setRows(e.rows);
+    };
 
     const toggleExpand = (id: number) => {
         setExpanded((prev) => {
@@ -108,7 +117,7 @@ export const OrdersPage = () => {
                 )}
 
                 {/* Estado vazio */}
-                {!loading && orders.length === 0 && (
+                {!loading && totalRecords === 0 && (
                     <div style={{
                         background: "#1f2937",
                         border: "1px solid #374151",
@@ -139,9 +148,9 @@ export const OrdersPage = () => {
                         {/* Sumário — 3 cards no mesmo estilo dos cards de produto */}
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px", marginBottom: "8px" }}>
                             {[
-                                { label: "Total de Pedidos", value: String(orders.length),                                          icon: "pi pi-list",     color: "#60a5fa" },
-                                { label: "Total Gasto",       value: fmt(orders.reduce((s, o) => s + o.valorFinal, 0)),             icon: "pi pi-wallet",   color: "#4ade80" },
-                                { label: "Último Pedido",     value: fmtDate(orders[0].date),                                       icon: "pi pi-calendar", color: "#fbbf24" },
+                                { label: "Total de Pedidos", value: String(totalRecords),                                           icon: "pi pi-list",     color: "#60a5fa" },
+                                { label: "Nesta Página",      value: fmt(orders.reduce((s, o) => s + o.valorFinal, 0)),             icon: "pi pi-wallet",   color: "#4ade80" },
+                                { label: "Mais Recente",      value: fmtDate(orders[0].date),                                       icon: "pi pi-calendar", color: "#fbbf24" },
                             ].map((stat) => (
                                 <div
                                     key={stat.label}
@@ -361,6 +370,18 @@ export const OrdersPage = () => {
                                 </div>
                             );
                         })}
+
+                        {/* Paginador (RNF05 — paginacao no servidor) */}
+                        <Paginator
+                            first={first}
+                            rows={rows}
+                            totalRecords={totalRecords}
+                            rowsPerPageOptions={[5, 10, 20]}
+                            onPageChange={onPageChange}
+                            template="FirstPageLink PrevPageLink CurrentPageReport NextPageLink LastPageLink RowsPerPageDropdown"
+                            currentPageReportTemplate="{first} - {last} de {totalRecords}"
+                            style={{ background: "transparent", border: "none", marginTop: "8px" }}
+                        />
                     </div>
                 )}
             </div>

@@ -9,8 +9,9 @@ import { useCart } from "@/context/hooks/use-cart";
 
 const TopMenu: React.FC = () => {
     const navigate = useNavigate();
-    const { authenticated, handleLogout } = useAuth();
+    const { authenticated, handleLogout, hasRole } = useAuth();
     const { totalItems } = useCart();
+    const isAdmin = hasRole("ROLE_ADMIN");
 
     // Itens sempre visíveis (públicos)
     const publicItems: MenuItem[] = [
@@ -38,6 +39,15 @@ const TopMenu: React.FC = () => {
                 label: "Admin",
                 icon: "pi pi-cog",
                 items: [
+                    ...(isAdmin
+                        ? [
+                            {
+                                label: "Usuários",
+                                icon: "pi pi-users",
+                                command: () => navigate("/admin/users"),
+                            },
+                        ]
+                        : []),
                     {
                         label: "Categorias",
                         icon: "pi pi-box",

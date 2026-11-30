@@ -28,13 +28,21 @@ public class Order {
     /** Desconto aplicado ao pedido (enviado pelo cliente, 0 se não informado). */
     private BigDecimal desconto;
 
-    /**
-     * Valor final do pedido = valorInicial - desconto (calculado pelo servidor).
-     */
+    /** Valor final do pedido = valorInicial - desconto (calculado pelo servidor). */
     private BigDecimal valorFinal;
 
     /** Forma de pagamento: "1"=Crédito, "2"=Débito, "3"=Pix, etc. */
     private String formaPgto;
+
+    /** Situacao do pedido no ciclo de vida (RF07). */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private OrderStatus status = OrderStatus.AGUARDANDO_PAGAMENTO;
+
+    /** Codigo de rastreio opcional, preenchido ao enviar para transporte. */
+    @Column(name = "codigo_rastreio")
+    private String codigoRastreio;
 
     @ManyToOne
     @JoinColumn(name = "user_id", referencedColumnName = "id")

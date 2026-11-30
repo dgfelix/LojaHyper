@@ -3,15 +3,28 @@ package br.edu.utfpr.pb.pw44s.server.service.impl;
 import br.edu.utfpr.pb.pw44s.server.dto.ItensOrderDTO;
 import br.edu.utfpr.pb.pw44s.server.dto.OrderDTO;
 import br.edu.utfpr.pb.pw44s.server.model.Address;
+import br.edu.utfpr.pb.pw44s.server.model.AttachmentType;
 import br.edu.utfpr.pb.pw44s.server.model.ItensOrder;
 import br.edu.utfpr.pb.pw44s.server.model.Order;
+import br.edu.utfpr.pb.pw44s.server.model.OrderStatus;
+import br.edu.utfpr.pb.pw44s.server.model.OrderStatusHistory;
+import br.edu.utfpr.pb.pw44s.server.model.OrderStatusTransition;
 import br.edu.utfpr.pb.pw44s.server.model.Product;
 import br.edu.utfpr.pb.pw44s.server.model.User;
 import br.edu.utfpr.pb.pw44s.server.repository.AddressRepository;
+import br.edu.utfpr.pb.pw44s.server.repository.OrderAttachmentRepository;
 import br.edu.utfpr.pb.pw44s.server.repository.OrderRepository;
+import br.edu.utfpr.pb.pw44s.server.repository.OrderStatusHistoryRepository;
 import br.edu.utfpr.pb.pw44s.server.repository.ProductRepository;
 import br.edu.utfpr.pb.pw44s.server.service.AuthService;
 import br.edu.utfpr.pb.pw44s.server.service.IOrderService;
+import br.edu.utfpr.pb.pw44s.server.service.event.OrderStatusChangedEvent;
+import jakarta.persistence.EntityNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,19 +38,32 @@ import java.util.List;
 public class OrderServiceImpl extends CrudServiceImpl<Order, Long>
         implements IOrderService {
 
+    private static final Logger log = LoggerFactory.getLogger(OrderServiceImpl.class);
+
+    private static final String PDF = "application/pdf";
+
     private final OrderRepository orderRepository;
     private final AddressRepository addressRepository;
     private final ProductRepository productRepository;
+    private final OrderStatusHistoryRepository historyRepository;
+    private final OrderAttachmentRepository attachmentRepository;
     private final AuthService authService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public OrderServiceImpl(OrderRepository orderRepository,
                             AddressRepository addressRepository,
                             ProductRepository productRepository,
-                            AuthService authService) {
+                            OrderStatusHistoryRepository historyRepository,
+                            OrderAttachmentRepository attachmentRepository,
+                            AuthService authService,
+                            ApplicationEventPublisher eventPublisher) {
         this.orderRepository = orderRepository;
         this.addressRepository = addressRepository;
         this.productRepository = productRepository;
+        this.historyRepository = historyRepository;
+        this.attachmentRepository = attachmentRepository;
         this.authService = authService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -55,12 +81,13 @@ public class OrderServiceImpl extends CrudServiceImpl<Order, Long>
         Address address = addressRepository.findById(orderDTO.getAddressId())
                 .orElseThrow(() -> new IllegalArgumentException("Endereço não encontrado."));
 
-        // 3. Monta o pedido
+        // 3. Monta o pedido (nasce em AGUARDANDO_PAGAMENTO - RF07)
         Order order = Order.builder()
                 .user(user)
                 .address(address)
                 .date(LocalDateTime.now())
                 .formaPgto(orderDTO.getFormaPgto())
+                .status(OrderStatus.AGUARDANDO_PAGAMENTO)
                 .itens(new ArrayList<>())
                 .build();
 
@@ -103,5 +130,71 @@ public class OrderServiceImpl extends CrudServiceImpl<Order, Long>
     public List<Order> findByUsername(String username) {
         User user = (User) authService.loadUserByUsername(username);
         return orderRepository.findByUser(user);
+    }
+
+    @Override
+    public Page<Order> findByUsername(String username, Pageable pageable) {
+        User user = (User) authService.loadUserByUsername(username);
+        return orderRepository.findByUser(user, pageable);
+    }
+
+    @Override
+    @Transactional
+    public Order updateStatus(Long orderId,
+                              OrderStatus newStatus,
+                              String codigoRastreio,
+                              String observacao,
+                              String actorUsername) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new EntityNotFoundException("Pedido nao encontrado: " + orderId));
+
+        OrderStatus current = order.getStatus();
+        if (!OrderStatusTransition.isAllowed(current, newStatus)) {
+            throw new IllegalStateException(
+                    "Transicao invalida: " + current + " -> " + newStatus
+                            + ". Permitidas: " + OrderStatusTransition.nextAllowed(current));
+        }
+
+        // RF07/RF08: a transicao EM_SEPARACAO -> EM_TRANSPORTE exige ao menos
+        // um anexo do tipo NOTA_FISCAL em PDF vinculado ao pedido.
+        if (newStatus == OrderStatus.EM_TRANSPORTE) {
+            boolean hasNf = attachmentRepository.existsByOrderIdAndTypeAndContentType(
+                    orderId, AttachmentType.NOTA_FISCAL, PDF);
+            if (!hasNf) {
+                throw new IllegalStateException(
+                        "Anexe a nota fiscal (.pdf) antes de enviar o pedido para transporte.");
+            }
+        }
+
+        OrderStatus previous = current;
+        order.setStatus(newStatus);
+        if (codigoRastreio != null && !codigoRastreio.isBlank()) {
+            order.setCodigoRastreio(codigoRastreio.trim());
+        }
+        Order saved = orderRepository.save(order);
+        log.info("[RF07] Pedido id={} status {} -> {} actor={} obs={}",
+                saved.getId(), previous, newStatus, actorUsername, observacao);
+
+        // RF10: grava o historico da alteracao (quem, quando, de/para, observacao)
+        User actor = null;
+        try {
+            actor = (User) authService.loadUserByUsername(actorUsername);
+        } catch (Exception ignored) {
+            // mantem null se o usuario nao for encontrado (não deveria acontecer)
+        }
+        OrderStatusHistory historyEntry = OrderStatusHistory.builder()
+                .order(saved)
+                .previousStatus(previous)
+                .newStatus(newStatus)
+                .changedBy(actor)
+                .changedAt(LocalDateTime.now())
+                .observacao(observacao)
+                .build();
+        historyRepository.save(historyEntry);
+
+        eventPublisher.publishEvent(
+                new OrderStatusChangedEvent(saved, previous, newStatus, actorUsername, observacao));
+
+        return saved;
     }
 }

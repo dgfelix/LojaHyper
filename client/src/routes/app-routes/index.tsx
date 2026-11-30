@@ -12,6 +12,7 @@ import { ProductDetailPage } from "@/pages/product-detail";
 import { CartPage } from "@/pages/cart";
 import { PaymentPage } from "@/pages/payment";
 import { OrdersPage } from "@/pages/orders";
+import { AdminUsersPage } from "@/pages/admin/users";
 
 export function AppRoutes() {
   return (
@@ -38,6 +39,11 @@ export function AppRoutes() {
         <Route element={<RequireAuth />}>
           <Route path="/payment" element={<PaymentPage />} />
           <Route path="/orders" element={<OrdersPage />} />
+        </Route>
+
+        {/* admin routes (ROLE_ADMIN) */}
+        <Route element={<RequireAuth roles={["ROLE_ADMIN"]} />}>
+          <Route path="/admin/users" element={<AdminUsersPage />} />
         </Route>
       </Route>
     </Routes>
