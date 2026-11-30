@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Atualizacao do seu pedido</title>
+</head>
+<body style="font-family: Arial, Helvetica, sans-serif; background: #f3f4f6; margin: 0; padding: 24px;">
+<div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 10px; overflow: hidden; border: 1px solid #e5e7eb;">
+    <div style="background: #1f2937; padding: 20px 24px; color: #f3f4f6;">
+        <h1 style="margin: 0; font-size: 20px;">Trabalho Hyper</h1>
+        <p style="margin: 4px 0 0; font-size: 12px; color: #9ca3af;">Atualizacao do seu pedido</p>
+    </div>
+    <div style="padding: 24px;">
+        <p style="margin: 0 0 12px; font-size: 14px; color: #111827;">
+            Ola, <strong th:text="${clienteNome}">Cliente</strong>!
+        </p>
+        <p style="margin: 0 0 16px; font-size: 14px; color: #374151;">
+            A situacao do seu pedido <strong>#<span th:text="${pedidoId}">123</span></strong>
+            foi atualizada.
+        </p>
+
+        <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            <tr>
+                <td style="padding: 10px 12px; background: #f9fafb; border-radius: 8px; font-size: 13px; color: #6b7280;">Status anterior</td>
+                <td style="padding: 10px 12px; font-size: 13px; color: #111827; font-weight: 600;" th:text="${statusAnterior}">PAGO</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px 12px; background: #f9fafb; border-radius: 8px; font-size: 13px; color: #6b7280;">Novo status</td>
+                <td style="padding: 10px 12px; font-size: 13px; color: #16a34a; font-weight: 700;" th:text="${statusNovo}">EM_TRANSPORTE</td>
+            </tr>
+            <tr th:if="${codigoRastreio != null}">
+                <td style="padding: 10px 12px; background: #f9fafb; border-radius: 8px; font-size: 13px; color: #6b7280;">Codigo de rastreio</td>
+                <td style="padding: 10px 12px; font-size: 13px; color: #111827; font-weight: 600;" th:text="${codigoRastreio}">BR999</td>
+            </tr>
+            <tr th:if="${observacao != null}">
+                <td style="padding: 10px 12px; background: #f9fafb; border-radius: 8px; font-size: 13px; color: #6b7280;">Observacao</td>
+                <td style="padding: 10px 12px; font-size: 13px; color: #111827;" th:text="${observacao}"></td>
+            </tr>
+        </table>
+
+        <p style="margin: 24px 0 0; font-size: 12px; color: #6b7280;">
+            Este e um e-mail automatico, nao responda.
+        </p>
+    </div>
+</div>
+</body>
+</html>
