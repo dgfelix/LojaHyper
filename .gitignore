@@ -1,0 +1,23 @@
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Claude Code session data (nao versionar)
+.claude/
+
+# Logs e armazenamento gerados em runtime
+logs/
+*.log
+storage/
+
+# Dependencias
+node_modules/
+
+# Build
+dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
