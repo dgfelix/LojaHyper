@@ -19,7 +19,7 @@ export const RegisterPage = () => {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<IUserRegister>({
-    defaultValues: { username: "", password: "", displayName: "" },
+    defaultValues: { username: "", password: "", displayName: "", email: "" },
   });
 
   const { signup } = AuthService;
@@ -31,16 +31,17 @@ export const RegisterPage = () => {
     setLoading(true);
     try {
       const response = await signup(data);
-      if (response.status === 200) {
+      if (response.status === 200 || response.status === 201) {
         toast.current?.show({
           severity: "success",
-          summary: "Conta criada!",
-          detail: "Usuário cadastrado com sucesso. Redirecionando para o login...",
-          life: 3000,
+          summary: "Cadastro recebido",
+          detail:
+            "Sua conta foi criada e está aguardando a ativação de um administrador. Você receberá acesso após a liberação.",
+          life: 5000,
         });
         setTimeout(() => {
           navigate("/login");
-        }, 1500);
+        }, 3000);
       } else {
         // Exibe a mensagem real do backend (campo específico que falhou)
         toast.current?.show({
@@ -119,6 +120,35 @@ export const RegisterPage = () => {
             />
             {errors.username && (
               <small className="p-error">{errors.username.message}</small>
+            )}
+          </div>
+
+          {/* E-mail */}
+          <div>
+            <label className="block mb-2">
+              E-mail
+              <span style={{ color: "#6b7280", fontSize: "11px", marginLeft: "6px" }}>para contato e ativação</span>
+            </label>
+            <Controller
+              name="email"
+              control={control}
+              rules={{
+                required: "Campo obrigatório",
+                pattern: {
+                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                  message: "E-mail inválido",
+                },
+              }}
+              render={({ field }) => (
+                <InputText
+                  {...field}
+                  className={classNames({ "p-invalid": errors.email })}
+                  placeholder="voce@exemplo.com"
+                />
+              )}
+            />
+            {errors.email && (
+              <small className="p-error">{errors.email.message}</small>
             )}
           </div>
 

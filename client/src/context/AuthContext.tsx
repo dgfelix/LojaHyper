@@ -1,6 +1,6 @@
 import { createContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import type { AuthenticatedUser, AuthenticationResponse } from "@/commons/types";
+import type { AuthenticatedUser, AuthenticationResponse, Role } from "@/commons/types";
 import { api } from "@/lib/axios";
 import { useNavigate } from "react-router-dom";
 
@@ -9,6 +9,7 @@ interface AuthContextType {
   authenticatedUser?: AuthenticatedUser;
   handleLogin: (authenticationResponse: AuthenticationResponse) => Promise<any>;
   handleLogout: () => void;
+  hasRole: (role: Role | Role[]) => boolean;
 }
 
 interface AuthProviderProps {
@@ -68,9 +69,16 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setAuthenticatedUser(undefined);
   };
 
+  const hasRole = (role: Role | Role[]): boolean => {
+    if (!authenticatedUser?.authorities?.length) return false;
+    const wanted = Array.isArray(role) ? role : [role];
+    const owned = authenticatedUser.authorities.map((a) => a.authority);
+    return wanted.some((r) => owned.includes(r));
+  };
+
   return (
     <AuthContext.Provider
-      value={{ authenticated, authenticatedUser, handleLogin, handleLogout }}
+      value={{ authenticated, authenticatedUser, handleLogin, handleLogout, hasRole }}
     >
       {children}
     </AuthContext.Provider>

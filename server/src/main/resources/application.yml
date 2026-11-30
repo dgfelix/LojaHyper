@@ -4,6 +4,8 @@ spring:
   profiles:
     active: dev
   jpa:
+    hibernate:
+      ddl-auto: none
     properties:
       javax:
         persistence:
@@ -12,13 +14,49 @@ spring:
       hibernate:
         format_sql: false
     show-sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 15MB
+  mail:
+    host: localhost
+    port: 1025
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+  thymeleaf:
+    prefix: classpath:/templates/
+    check-template-location: true
+app:
+  attachments:
+    allowed-content-types: application/pdf,image/jpeg,image/png
+    max-file-size-bytes: 10485760  # 10 MB
+  storage:
+    base-path: ./storage
+  mail:
+    from: noreply@trabalho-hyper.local
+    enabled: true
 ---
 spring:
   config:
     activate:
       on-profile: dev
   datasource:
-    url: jdbc:h2:mem:pw44s-dev
+    url: jdbc:h2:mem:pw44s-dev;DB_CLOSE_DELAY=-1;MODE=LEGACY
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
 ---
 spring:
   config:
@@ -28,6 +66,3 @@ spring:
     url: jdbc:postgresql://127.0.0.1:5432/pw44s
     username: postgres
     password: postgres
-  jpa:
-    hibernate:
-      ddl-auto: create-drop

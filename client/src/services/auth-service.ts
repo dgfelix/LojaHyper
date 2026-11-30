@@ -43,7 +43,6 @@ const login = async (user: IUserLogin) => {
   let response = {} as IResponse;
   try {
     const data = await api.post("/login", user);
-    console.log(data);
     response = {
       status: 200,
       success: true,
@@ -51,11 +50,18 @@ const login = async (user: IUserLogin) => {
       data: data.data,
     };
   } catch (err: any) {
+    const status = err?.response?.status ?? 401;
+    const apiMessage = err?.response?.data?.message;
+    let message = "Usuário ou senha inválidos";
+    if (status === 403 && apiMessage) {
+      // Conta inativa (RF01) ou acesso negado (RF02).
+      message = apiMessage;
+    }
     response = {
-      status: 401,
+      status,
       success: false,
-      message: "Usuário ou senha inválidos",
-      data: err.response.data,
+      message,
+      data: err?.response?.data,
     };
   }
   return response;

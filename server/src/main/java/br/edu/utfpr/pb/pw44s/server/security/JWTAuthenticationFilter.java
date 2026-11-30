@@ -10,7 +10,10 @@ import com.fasterxml.jackson.core.exc.StreamReadException;
 import com.fasterxml.jackson.databind.DatabindException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.NoArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
@@ -23,6 +26,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Date;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.security.core.GrantedAuthority;
 
 @NoArgsConstructor
 public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilter {
@@ -69,12 +76,14 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     @Override
     protected void successfulAuthentication(HttpServletRequest request, HttpServletResponse response, FilterChain chain, Authentication authResult) throws IOException, ServletException {
         User user = (User) authService.loadUserByUsername(authResult.getName());
-        // o método create() da classe JWT é utilizado para criação de um novo token JWT  
+        List<String> roles = user.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.toList());
+        // o método create() da classe JWT é utilizado para criação de um novo token JWT
         String token = JWT.create()
-                .withSubject(authResult.getName()) // o objeto authResult possui os dados do usuário autenticado, nesse caso o método getName() retorna o username do usuário foi autenticado no método attemptAuthentication. 
-                //a data de validade do token é a data atual mais o valor armazenado na constante EXPIRATION_TIME, nesse caso 1 dia  
+                .withSubject(authResult.getName())
+                .withClaim("roles", roles)
                 .withExpiresAt( new Date(System.currentTimeMillis()  + SecurityConstants.EXPIRATION_TIME) )
-                //Por fim é informado o algoritmo utilizado para assinar o token e por parâmetro a chave utilizada para assinatura. O Secret também pode ser alterado na classe SecurityConstants que armazena alguns dados de configuração do Spring Security  
                 .sign(Algorithm.HMAC512(SecurityConstants.SECRET));
         response.setContentType("application/json");
         response.getWriter().write(
@@ -87,5 +96,26 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
     @Override
     protected AuthenticationSuccessHandler getSuccessHandler() {
         return super.getSuccessHandler();
+    }
+
+    @Override
+    protected void unsuccessfulAuthentication(HttpServletRequest request,
+                                              HttpServletResponse response,
+                                              AuthenticationException failed) throws IOException {
+        int status;
+        String message;
+        if (failed instanceof DisabledException) {
+            // RF01: conta inativa (aguardando ativacao pelo ADMIN).
+            status = HttpStatus.FORBIDDEN.value();
+            message = "Conta inativa. Aguarde um administrador ativar seu acesso.";
+        } else {
+            status = HttpStatus.UNAUTHORIZED.value();
+            message = "Usuario ou senha invalidos.";
+        }
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.getWriter().write(
+                String.format("{\"status\":%d,\"message\":\"%s\",\"url\":\"%s\"}",
+                        status, message, request.getServletPath()));
     }
 }

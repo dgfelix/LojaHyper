@@ -1,8 +1,11 @@
 export interface IUserRegister {
     displayName: string;
     username: string;
+    email: string;
     password: string;
 }
+
+export type Role = "ROLE_ADMIN" | "ROLE_OPERADOR" | "ROLE_VISUALIZADOR";
 
 export interface IResponse {
     status?: number;

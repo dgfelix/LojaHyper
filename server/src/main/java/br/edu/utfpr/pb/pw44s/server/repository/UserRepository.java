@@ -2,12 +2,15 @@ package br.edu.utfpr.pb.pw44s.server.repository;
 
 import br.edu.utfpr.pb.pw44s.server.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-public interface UserRepository extends JpaRepository<User, Long> {
+import java.util.Optional;
+
+public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
 
     User findByUsername(String username);
 
-    User save(User user);
+    Optional<User> findByActivationToken(String activationToken);
 
-    // User findByUsernameOrEmail(String username, String email);
+    User save(User user);
 }

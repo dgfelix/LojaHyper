@@ -1,14 +1,29 @@
 package br.edu.utfpr.pb.pw44s.server.service;
 
+import br.edu.utfpr.pb.pw44s.server.model.Role;
 import br.edu.utfpr.pb.pw44s.server.model.User;
 import br.edu.utfpr.pb.pw44s.server.repository.UserRepository;
+import br.edu.utfpr.pb.pw44s.server.repository.UserSpecifications;
+import jakarta.persistence.EntityNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class UserService implements IUserService {
+
+    private static final Logger log = LoggerFactory.getLogger(UserService.class);
+    private static final long ACTIVATION_TOKEN_VALIDITY_HOURS = 24;
 
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
@@ -19,12 +34,86 @@ public class UserService implements IUserService {
     }
 
     public User save(User user) {
-        user.setPassword( bCryptPasswordEncoder.encode(user.getPassword()) );
-        return userRepository.save(user);
+        user.setPassword(bCryptPasswordEncoder.encode(user.getPassword()));
+        // Autocadastro (RF01): usuario nasce inativo, sem perfis e com token de ativacao.
+        user.setActive(false);
+        if (user.getRoles() == null) {
+            user.setRoles(new HashSet<>());
+        } else {
+            user.getRoles().clear();
+        }
+        user.setActivationToken(UUID.randomUUID().toString());
+        user.setActivationTokenExpiresAt(LocalDateTime.now().plusHours(ACTIVATION_TOKEN_VALIDITY_HOURS));
+        User saved = userRepository.save(user);
+        // Enquanto o envio de e-mail (RF09) nao estiver pronto, logamos o token
+        // para permitir validar o fluxo manualmente.
+        log.info("[RF01] Novo usuario cadastrado: id={} username={} token={} (valido ate {})",
+                saved.getId(), saved.getUsername(), saved.getActivationToken(), saved.getActivationTokenExpiresAt());
+        return saved;
+    }
+
+    public boolean activate(String token) {
+        return userRepository.findByActivationToken(token)
+                .filter(u -> u.getActivationTokenExpiresAt() != null
+                        && u.getActivationTokenExpiresAt().isAfter(LocalDateTime.now()))
+                .map(u -> {
+                    u.setActive(true);
+                    u.setActivationToken(null);
+                    u.setActivationTokenExpiresAt(null);
+                    userRepository.save(u);
+                    log.info("[RF01] Usuario ativado: id={} username={}", u.getId(), u.getUsername());
+                    return true;
+                })
+                .orElse(false);
     }
 
     public List<User> findAll() {
         return userRepository.findAll();
     }
-}
 
+    /** RF03: listagem paginada com filtros opcionais (search, active). */
+    public Page<User> findAllAdmin(String search, Boolean active, Pageable pageable) {
+        Specification<User> spec = Specification
+                .allOf(UserSpecifications.bySearch(search), UserSpecifications.byActive(active));
+        return userRepository.findAll(spec, pageable);
+    }
+
+    /** RF03: ativa/desativa um usuario (somente ADMIN). */
+    public User setActive(Long id, boolean active) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario nao encontrado: " + id));
+        user.setActive(active);
+        User saved = userRepository.save(user);
+        log.info("[RF03] Usuario id={} username={} -> active={}", saved.getId(), saved.getUsername(), active);
+        return saved;
+    }
+
+    /**
+     * RF03: atualiza os perfis do usuario (somente ADMIN).
+     * Regra defensiva: nao pode remover o ultimo ROLE_ADMIN do sistema.
+     */
+    public User setRoles(Long id, Set<Role> newRoles) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Usuario nao encontrado: " + id));
+        Set<Role> safeRoles = newRoles == null ? new HashSet<>() : new HashSet<>(newRoles);
+
+        boolean currentlyAdmin = user.getRoles() != null && user.getRoles().contains(Role.ROLE_ADMIN);
+        boolean willStayAdmin  = safeRoles.contains(Role.ROLE_ADMIN);
+        if (currentlyAdmin && !willStayAdmin) {
+            long otherActiveAdmins = userRepository.findAll().stream()
+                    .filter(u -> !u.getId().equals(id))
+                    .filter(User::isActive)
+                    .filter(u -> u.getRoles() != null && u.getRoles().contains(Role.ROLE_ADMIN))
+                    .count();
+            if (otherActiveAdmins == 0) {
+                throw new IllegalStateException(
+                        "Nao e possivel remover ROLE_ADMIN: este e o unico administrador ativo.");
+            }
+        }
+
+        user.setRoles(safeRoles);
+        User saved = userRepository.save(user);
+        log.info("[RF03] Usuario id={} username={} roles={}", saved.getId(), saved.getUsername(), safeRoles);
+        return saved;
+    }
+}

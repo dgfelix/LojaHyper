@@ -42,10 +42,10 @@ export const LoginPage = () => {
         }, 1000);
       } else {
         toast.current?.show({
-          severity: "error",
-          summary: "Erro",
-          detail: "Falha ao efetuar login.",
-          life: 3000,
+          severity: response.status === 403 ? "warn" : "error",
+          summary: response.status === 403 ? "Acesso bloqueado" : "Falha no login",
+          detail: response.message || "Falha ao efetuar login.",
+          life: 5000,
         });
       }
     } catch {
