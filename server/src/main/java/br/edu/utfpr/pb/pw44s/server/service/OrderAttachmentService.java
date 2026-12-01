@@ -21,7 +21,7 @@ import java.util.List;
 @Service
 public class OrderAttachmentService {
 
-    private static final Logger log = LoggerFactory.getLogger(OrderAttachmentService.class);
+    private static final Logger audit = LoggerFactory.getLogger("audit.file");
 
     private final OrderRepository orderRepository;
     private final OrderAttachmentRepository attachmentRepository;
@@ -69,8 +69,9 @@ public class OrderAttachmentService {
                 .build();
 
         OrderAttachment saved = attachmentRepository.save(entity);
-        log.info("[RF08] Anexo id={} type={} order={} actor={} size={}B",
-                saved.getId(), type, orderId, actorUsername, saved.getSizeBytes());
+        audit.info("[RF08] upload id={} type={} orderId={} actor={} size={}B name={}",
+                saved.getId(), type, orderId, actorUsername, saved.getSizeBytes(),
+                saved.getFileName());
         return saved;
     }
 
@@ -92,6 +93,6 @@ public class OrderAttachmentService {
         OrderAttachment att = findById(attachmentId);
         storageService.delete(att.getStorageKey());
         attachmentRepository.delete(att);
-        log.info("[RF08] Anexo id={} removido", attachmentId);
+        audit.info("[RF08] delete id={} orderId={}", attachmentId, att.getOrder().getId());
     }
 }

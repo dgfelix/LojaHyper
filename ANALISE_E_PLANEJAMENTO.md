@@ -5,11 +5,11 @@
 >
 > **Prazo de entrega com apresentação: 30/11/2026** (peso 0,70).
 >
-> **Progresso atual (última atualização após Parte 2):**
+> **Progresso FINAL — 16/16 requisitos obrigatórios implementados:**
 > - ✅ Parte 1 — RNF02, RNF01, RF02, RF01 (ver `PARTE1_EXECUCAO.md`)
 > - ✅ Parte 2 — RF03, RNF03, RNF05, RF07 parcial (ver `PARTE2_EXECUCAO.md`)
-> - ⏳ Parte 3 — RF10, RF08+RNF04, fecha RF07 (regra NF), RF09 (próxima)
-> - ⏳ Parte 4 — RF04, RF05, RF06, RF11
+> - ✅ Parte 3 — RF10, RF08+RNF04, fecha RF07 (regra NF), RF09 (ver `PARTE3_EXECUCAO.md`)
+> - ✅ Parte 4 — RF04, RF05, RF06, RF11 (ver `PARTE4_EXECUCAO.md`)
 
 ---
 

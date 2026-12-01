@@ -14,6 +14,7 @@ import br.edu.utfpr.pb.pw44s.server.model.User;
 import br.edu.utfpr.pb.pw44s.server.repository.AddressRepository;
 import br.edu.utfpr.pb.pw44s.server.repository.OrderAttachmentRepository;
 import br.edu.utfpr.pb.pw44s.server.repository.OrderRepository;
+import br.edu.utfpr.pb.pw44s.server.repository.OrderSpecifications;
 import br.edu.utfpr.pb.pw44s.server.repository.OrderStatusHistoryRepository;
 import br.edu.utfpr.pb.pw44s.server.repository.ProductRepository;
 import br.edu.utfpr.pb.pw44s.server.service.AuthService;
@@ -25,6 +26,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +40,7 @@ import java.util.List;
 public class OrderServiceImpl extends CrudServiceImpl<Order, Long>
         implements IOrderService {
 
-    private static final Logger log = LoggerFactory.getLogger(OrderServiceImpl.class);
+    private static final Logger audit = LoggerFactory.getLogger("audit.order");
 
     private static final String PDF = "application/pdf";
 
@@ -123,7 +125,10 @@ public class OrderServiceImpl extends CrudServiceImpl<Order, Long>
         order.setValorFinal(valorInicial.subtract(desconto));
 
         // 7. Salva o pedido junto com seus itens (CascadeType.ALL)
-        return orderRepository.save(order);
+        Order saved = orderRepository.save(order);
+        audit.info("[RF07] create orderId={} username={} total={} itens={}",
+                saved.getId(), username, saved.getValorFinal(), saved.getItens().size());
+        return saved;
     }
 
     @Override
@@ -172,8 +177,9 @@ public class OrderServiceImpl extends CrudServiceImpl<Order, Long>
             order.setCodigoRastreio(codigoRastreio.trim());
         }
         Order saved = orderRepository.save(order);
-        log.info("[RF07] Pedido id={} status {} -> {} actor={} obs={}",
-                saved.getId(), previous, newStatus, actorUsername, observacao);
+        audit.info("[RF07] update-status orderId={} {} -> {} actor={} rastreio={} obs={}",
+                saved.getId(), previous, newStatus, actorUsername,
+                saved.getCodigoRastreio(), observacao);
 
         // RF10: grava o historico da alteracao (quem, quando, de/para, observacao)
         User actor = null;
@@ -196,5 +202,19 @@ public class OrderServiceImpl extends CrudServiceImpl<Order, Long>
                 new OrderStatusChangedEvent(saved, previous, newStatus, actorUsername, observacao));
 
         return saved;
+    }
+
+    @Override
+    public Page<Order> findAllAdmin(OrderStatus status,
+                                    String cliente,
+                                    LocalDateTime dateFrom,
+                                    LocalDateTime dateTo,
+                                    Pageable pageable) {
+        Specification<Order> spec = Specification.allOf(
+                OrderSpecifications.byStatus(status),
+                OrderSpecifications.byCliente(cliente),
+                OrderSpecifications.dateFrom(dateFrom),
+                OrderSpecifications.dateTo(dateTo));
+        return orderRepository.findAll(spec, pageable);
     }
 }

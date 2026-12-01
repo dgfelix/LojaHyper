@@ -10,6 +10,8 @@ import com.fasterxml.jackson.core.exc.StreamReadException;
 import com.fasterxml.jackson.databind.DatabindException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.NoArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -33,6 +35,9 @@ import org.springframework.security.core.GrantedAuthority;
 
 @NoArgsConstructor
 public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilter {
+
+    private static final Logger audit = LoggerFactory.getLogger("audit.auth");
+
     private AuthenticationManager authenticationManager;
     private AuthService authService;
 
@@ -90,7 +95,7 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
                 new ObjectMapper().writeValueAsString(
                         new AuthenticationResponse(token, new UserResponseDTO(user)))
         );
-
+        audit.info("[RF02] login-ok username={} roles={}", authResult.getName(), roles);
     }
 
     @Override
@@ -104,14 +109,18 @@ public class JWTAuthenticationFilter extends UsernamePasswordAuthenticationFilte
                                               AuthenticationException failed) throws IOException {
         int status;
         String message;
+        String reason;
         if (failed instanceof DisabledException) {
             // RF01: conta inativa (aguardando ativacao pelo ADMIN).
             status = HttpStatus.FORBIDDEN.value();
             message = "Conta inativa. Aguarde um administrador ativar seu acesso.";
+            reason = "disabled";
         } else {
             status = HttpStatus.UNAUTHORIZED.value();
             message = "Usuario ou senha invalidos.";
+            reason = "bad-credentials";
         }
+        audit.warn("[RF02] login-fail reason={} exception={}", reason, failed.getClass().getSimpleName());
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.getWriter().write(

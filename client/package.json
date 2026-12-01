@@ -12,6 +12,7 @@
   "dependencies": {
     "@types/node": "^24.5.2",
     "axios": "^1.12.2",
+    "chart.js": "^4.6.2",
     "primeflex": "^4.0.0",
     "primeicons": "^7.0.0",
     "primereact": "^10.9.7",

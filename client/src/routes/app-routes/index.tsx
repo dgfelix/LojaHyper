@@ -13,6 +13,9 @@ import { CartPage } from "@/pages/cart";
 import { PaymentPage } from "@/pages/payment";
 import { OrdersPage } from "@/pages/orders";
 import { AdminUsersPage } from "@/pages/admin/users";
+import { AdminDashboardPage } from "@/pages/admin/dashboard";
+import { AdminOrdersPage } from "@/pages/admin/orders";
+import { AdminOrderDetailPage } from "@/pages/admin/order-detail";
 
 export function AppRoutes() {
   return (
@@ -44,6 +47,19 @@ export function AppRoutes() {
         {/* admin routes (ROLE_ADMIN) */}
         <Route element={<RequireAuth roles={["ROLE_ADMIN"]} />}>
           <Route path="/admin/users" element={<AdminUsersPage />} />
+        </Route>
+
+        {/* admin routes visíveis a ADMIN/OPERADOR/VISUALIZADOR */}
+        <Route
+          element={
+            <RequireAuth
+              roles={["ROLE_ADMIN", "ROLE_OPERADOR", "ROLE_VISUALIZADOR"]}
+            />
+          }
+        >
+          <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+          <Route path="/admin/orders" element={<AdminOrdersPage />} />
+          <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
         </Route>
       </Route>
     </Routes>

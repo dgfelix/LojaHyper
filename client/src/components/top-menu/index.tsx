@@ -12,6 +12,7 @@ const TopMenu: React.FC = () => {
     const { authenticated, handleLogout, hasRole } = useAuth();
     const { totalItems } = useCart();
     const isAdmin = hasRole("ROLE_ADMIN");
+    const canSeeAdmin = hasRole(["ROLE_ADMIN", "ROLE_OPERADOR", "ROLE_VISUALIZADOR"]);
 
     // Itens sempre visíveis (públicos)
     const publicItems: MenuItem[] = [
@@ -39,6 +40,20 @@ const TopMenu: React.FC = () => {
                 label: "Admin",
                 icon: "pi pi-cog",
                 items: [
+                    ...(canSeeAdmin
+                        ? [
+                            {
+                                label: "Dashboard",
+                                icon: "pi pi-chart-bar",
+                                command: () => navigate("/admin/dashboard"),
+                            },
+                            {
+                                label: "Pedidos",
+                                icon: "pi pi-receipt",
+                                command: () => navigate("/admin/orders"),
+                            },
+                        ]
+                        : []),
                     ...(isAdmin
                         ? [
                             {

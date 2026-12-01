@@ -19,6 +19,7 @@ import org.thymeleaf.context.Context;
 public class EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
+    private static final Logger audit = LoggerFactory.getLogger("audit.email");
 
     private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
@@ -68,10 +69,11 @@ public class EmailService {
             helper.setText(html, true);
 
             mailSender.send(message);
-            log.info("[RF09] E-mail enviado to={} pedido={} status={}", to, order.getId(), newStatus);
+            audit.info("[RF09] sent to={} pedido={} status={}", to, order.getId(), newStatus);
         } catch (MessagingException | RuntimeException e) {
-            log.error("[RF09] Falha ao enviar e-mail to={} pedido={}: {}",
+            audit.error("[RF09] failed to={} pedido={} reason={}",
                     to, order.getId(), e.toString());
+            log.error("[RF09] Falha ao enviar e-mail", e);
         }
     }
 }

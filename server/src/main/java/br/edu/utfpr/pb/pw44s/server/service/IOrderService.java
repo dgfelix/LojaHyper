@@ -6,6 +6,7 @@ import br.edu.utfpr.pb.pw44s.server.model.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface IOrderService extends ICrudService<Order, Long> {
@@ -19,4 +20,11 @@ public interface IOrderService extends ICrudService<Order, Long> {
                        String codigoRastreio,
                        String observacao,
                        String actorUsername);
+
+    /** Listagem administrativa paginada com filtros (RF05). */
+    Page<Order> findAllAdmin(OrderStatus status,
+                             String cliente,
+                             LocalDateTime dateFrom,
+                             LocalDateTime dateTo,
+                             Pageable pageable);
 }

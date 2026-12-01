@@ -23,6 +23,7 @@ import java.util.UUID;
 public class UserService implements IUserService {
 
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
+    private static final Logger audit = LoggerFactory.getLogger("audit.auth");
     private static final long ACTIVATION_TOKEN_VALIDITY_HOURS = 24;
 
     private final UserRepository userRepository;
@@ -47,8 +48,9 @@ public class UserService implements IUserService {
         User saved = userRepository.save(user);
         // Enquanto o envio de e-mail (RF09) nao estiver pronto, logamos o token
         // para permitir validar o fluxo manualmente.
-        log.info("[RF01] Novo usuario cadastrado: id={} username={} token={} (valido ate {})",
-                saved.getId(), saved.getUsername(), saved.getActivationToken(), saved.getActivationTokenExpiresAt());
+        audit.info("[RF01] cadastro id={} username={} token={} validade={}",
+                saved.getId(), saved.getUsername(), saved.getActivationToken(),
+                saved.getActivationTokenExpiresAt());
         return saved;
     }
 
@@ -61,7 +63,7 @@ public class UserService implements IUserService {
                     u.setActivationToken(null);
                     u.setActivationTokenExpiresAt(null);
                     userRepository.save(u);
-                    log.info("[RF01] Usuario ativado: id={} username={}", u.getId(), u.getUsername());
+                    audit.info("[RF01] ativacao id={} username={}", u.getId(), u.getUsername());
                     return true;
                 })
                 .orElse(false);
@@ -84,7 +86,8 @@ public class UserService implements IUserService {
                 .orElseThrow(() -> new EntityNotFoundException("Usuario nao encontrado: " + id));
         user.setActive(active);
         User saved = userRepository.save(user);
-        log.info("[RF03] Usuario id={} username={} -> active={}", saved.getId(), saved.getUsername(), active);
+        audit.info("[RF03] set-active id={} username={} active={}",
+                saved.getId(), saved.getUsername(), active);
         return saved;
     }
 
@@ -113,7 +116,8 @@ public class UserService implements IUserService {
 
         user.setRoles(safeRoles);
         User saved = userRepository.save(user);
-        log.info("[RF03] Usuario id={} username={} roles={}", saved.getId(), saved.getUsername(), safeRoles);
+        audit.info("[RF03] set-roles id={} username={} roles={}",
+                saved.getId(), saved.getUsername(), safeRoles);
         return saved;
     }
 }
