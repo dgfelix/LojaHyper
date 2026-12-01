@@ -64,7 +64,7 @@ export const RegisterPage = () => {
   };
 
   return (
-    <div className="flex justify-center items-start px-4" style={{ paddingTop: "100px", minHeight: "100vh", background: "#111827" }}>
+    <div className="flex justify-center items-start px-4" style={{ paddingTop: "40px", minHeight: "100vh", background: "#111827" }}>
       <Toast ref={toast} />
       <Card title="Criar Conta" className="w-full" style={{ maxWidth: "440px" }}>
         <form onSubmit={handleSubmit(onSubmit)} className="p-fluid space-y-4">

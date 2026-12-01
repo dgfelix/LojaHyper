@@ -158,7 +158,7 @@ export const PaymentPage: React.FC = () => {
     // ---------------------------------------------------------------------------
 
     return (
-        <div className="min-h-screen" style={{ background: "#111827", paddingTop: "80px", paddingBottom: "64px" }}>
+        <div className="min-h-screen" style={{ background: "#111827", paddingTop: "24px", paddingBottom: "64px" }}>
             <Toast ref={toast} />
 
             <div style={{ maxWidth: "1100px", margin: "0 auto", padding: "32px 24px" }}>

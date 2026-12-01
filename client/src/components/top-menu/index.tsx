@@ -196,10 +196,11 @@ const TopMenu: React.FC = () => {
 
     return (
         <div
-            className="fixed top-0 left-0 w-full z-50"
+            className="fixed top-0 left-0 w-full"
             style={{
                 backgroundColor: "#1f2937",
                 boxShadow: "0 2px 8px rgba(0,0,0,0.45)",
+                zIndex: 1000,
             }}
         >
             <Menubar

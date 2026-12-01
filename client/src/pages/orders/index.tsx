@@ -92,7 +92,7 @@ export const OrdersPage = () => {
     // ---------------------------------------------------------------------------
 
     return (
-        <div style={{ background: "#111827", minHeight: "100vh", paddingTop: "80px", paddingBottom: "64px" }}>
+        <div style={{ background: "#111827", minHeight: "100vh", paddingTop: "24px", paddingBottom: "64px" }}>
             <Toast ref={toast} />
 
             <div style={{ maxWidth: "960px", margin: "0 auto", padding: "32px 24px" }}>

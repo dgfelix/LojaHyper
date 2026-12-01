@@ -53,7 +53,7 @@ export const ProductListPage = () => {
     };
 
     return (
-        <div style={{ background: "#111827", minHeight: "100vh", paddingTop: "80px", paddingBottom: "64px" }}>
+        <div style={{ background: "#111827", minHeight: "100vh", paddingTop: "24px", paddingBottom: "64px" }}>
             <Toast ref={toast} />
 
             <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "32px 24px" }}>
@@ -132,8 +132,8 @@ export const ProductListPage = () => {
                 ) : (
                     <div style={{
                         display: "grid",
-                        gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-                        gap: "20px",
+                        gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))",
+                        gap: "16px",
                     }}>
                         {filtered.map((product) => (
                             <ProductCard

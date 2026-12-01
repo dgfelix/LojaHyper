@@ -102,7 +102,7 @@ export const CartPage: React.FC = () => {
 
     if (totalItems === 0) {
         return (
-            <div className="min-h-screen bg-gray-900 flex flex-column align-items-center justify-content-center" style={{ paddingTop: "80px" }}>
+            <div className="min-h-screen bg-gray-900 flex flex-column align-items-center justify-content-center" style={{ paddingTop: "24px" }}>
                 <Toast ref={toast} />
                 <i className="pi pi-shopping-cart" style={{ fontSize: "64px", color: "#4b5563", marginBottom: "24px" }} />
                 <h2 style={{ color: "#9ca3af", fontSize: "24px", fontWeight: 600, marginBottom: "8px" }}>
@@ -126,7 +126,7 @@ export const CartPage: React.FC = () => {
     // -----------------------------------------------------------------------
 
     return (
-        <div className="min-h-screen bg-gray-900 pb-16" style={{ paddingTop: "80px" }}>
+        <div className="min-h-screen bg-gray-900 pb-16" style={{ paddingTop: "24px" }}>
             <Toast ref={toast} />
 
             <div style={{ maxWidth: "1100px", margin: "0 auto", padding: "32px 24px" }}>
