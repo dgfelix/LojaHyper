@@ -22,3 +22,10 @@ build/
 # OS
 .DS_Store
 Thumbs.db
+
+# Documentos internos (não devem ser versionados)
+Requisitos.md
+PARTE1_EXECUCAO.md
+PARTE2_EXECUCAO.md
+PARTE3_EXECUCAO.md
+PARTE4_EXECUCAO.md
