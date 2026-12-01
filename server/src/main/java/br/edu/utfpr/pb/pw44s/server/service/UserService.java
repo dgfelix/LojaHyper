@@ -4,14 +4,19 @@ import br.edu.utfpr.pb.pw44s.server.model.Role;
 import br.edu.utfpr.pb.pw44s.server.model.User;
 import br.edu.utfpr.pb.pw44s.server.repository.UserRepository;
 import br.edu.utfpr.pb.pw44s.server.repository.UserSpecifications;
+import br.edu.utfpr.pb.pw44s.server.service.event.UserActivatedEvent;
 import jakarta.persistence.EntityNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -28,10 +33,13 @@ public class UserService implements IUserService {
 
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder bCryptPasswordEncoder;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public UserService(UserRepository userRepository) {
+    public UserService(UserRepository userRepository,
+                       ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.bCryptPasswordEncoder = new BCryptPasswordEncoder();
+        this.eventPublisher = eventPublisher;
     }
 
     public User save(User user) {
@@ -81,14 +89,31 @@ public class UserService implements IUserService {
     }
 
     /** RF03: ativa/desativa um usuario (somente ADMIN). */
+    @Transactional
     public User setActive(Long id, boolean active) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Usuario nao encontrado: " + id));
+        boolean previouslyActive = user.isActive();
         user.setActive(active);
         User saved = userRepository.save(user);
         audit.info("[RF03] set-active id={} username={} active={}",
                 saved.getId(), saved.getUsername(), active);
+
+        // RF13: ao ativar um usuario que estava inativo, publica evento para
+        // disparar e-mail de boas-vindas assincrono (consumido apos commit).
+        if (active && !previouslyActive) {
+            String actor = resolveActor();
+            eventPublisher.publishEvent(new UserActivatedEvent(saved, actor));
+        }
         return saved;
+    }
+
+    private String resolveActor() {
+        SecurityContext ctx = SecurityContextHolder.getContext();
+        if (ctx.getAuthentication() != null && ctx.getAuthentication().getName() != null) {
+            return ctx.getAuthentication().getName();
+        }
+        return "system";
     }
 
     /**

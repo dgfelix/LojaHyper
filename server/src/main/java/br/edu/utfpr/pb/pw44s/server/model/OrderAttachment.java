@@ -2,11 +2,13 @@ package br.edu.utfpr.pb.pw44s.server.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.envers.Audited;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "tb_order_attachment")
+@Audited
 @Getter
 @Setter
 @NoArgsConstructor

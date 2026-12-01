@@ -14,7 +14,9 @@ import br.edu.utfpr.pb.pw44s.server.service.IOrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -127,9 +129,9 @@ public class AdminOrderController {
 
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAnyRole('ADMIN','OPERADOR')")
-    @Operation(summary = "Altera o status do pedido respeitando o ciclo de vida (RF07)")
+    @Operation(summary = "Altera o status do pedido respeitando o ciclo de vida (RF07/RF15)")
     public ResponseEntity<StatusResponse> updateStatus(@PathVariable Long id,
-                                                       @RequestBody UpdateStatusPayload payload,
+                                                       @RequestBody @Valid UpdateStatusPayload payload,
                                                        @AuthenticationPrincipal UserDetails userDetails) {
         Order updated = orderService.updateStatus(
                 id,
@@ -143,7 +145,9 @@ public class AdminOrderController {
 
     public record UpdateStatusPayload(
             @NotNull(message = "O novo status e obrigatorio.") OrderStatus status,
+            @Size(max = 50, message = "Codigo de rastreio deve ter no maximo 50 caracteres.")
             String codigoRastreio,
+            @Size(max = 500, message = "Observacao deve ter no maximo 500 caracteres.")
             String observacao
     ) {}
 

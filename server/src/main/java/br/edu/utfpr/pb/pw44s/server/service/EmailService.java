@@ -2,6 +2,7 @@ package br.edu.utfpr.pb.pw44s.server.service;
 
 import br.edu.utfpr.pb.pw44s.server.model.Order;
 import br.edu.utfpr.pb.pw44s.server.model.OrderStatus;
+import br.edu.utfpr.pb.pw44s.server.model.User;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -25,15 +26,18 @@ public class EmailService {
     private final TemplateEngine templateEngine;
     private final String from;
     private final boolean enabled;
+    private final String loginUrl;
 
     public EmailService(JavaMailSender mailSender,
                         TemplateEngine templateEngine,
                         @Value("${app.mail.from:noreply@trabalho-hyper.local}") String from,
-                        @Value("${app.mail.enabled:true}") boolean enabled) {
+                        @Value("${app.mail.enabled:true}") boolean enabled,
+                        @Value("${app.mail.login-url:http://localhost:5173/login}") String loginUrl) {
         this.mailSender = mailSender;
         this.templateEngine = templateEngine;
         this.from = from;
         this.enabled = enabled;
+        this.loginUrl = loginUrl;
     }
 
     @Async
@@ -74,6 +78,44 @@ public class EmailService {
             audit.error("[RF09] failed to={} pedido={} reason={}",
                     to, order.getId(), e.toString());
             log.error("[RF09] Falha ao enviar e-mail", e);
+        }
+    }
+
+    /** RF13: notifica usuario que a conta foi ativada por um ADMIN. */
+    @Async
+    public void sendUserActivated(User user, String activatedBy) {
+        if (!enabled) {
+            log.info("[RF13] E-mail desativado. user={}", user.getUsername());
+            return;
+        }
+        if (user.getEmail() == null || user.getEmail().isBlank()) {
+            log.warn("[RF13] Usuario id={} sem e-mail; envio ignorado.", user.getId());
+            return;
+        }
+        String to = user.getEmail();
+        try {
+            Context ctx = new Context();
+            ctx.setVariable("clienteNome", user.getDisplayName());
+            ctx.setVariable("username", user.getUsername());
+            ctx.setVariable("activatedBy", activatedBy != null ? activatedBy : "administrador");
+            ctx.setVariable("loginUrl", loginUrl);
+
+            String html = templateEngine.process("email/user-activated", ctx);
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(from);
+            helper.setTo(to);
+            helper.setSubject("Sua conta foi ativada - Trabalho Hyper");
+            helper.setText(html, true);
+
+            mailSender.send(message);
+            audit.info("[RF13] sent to={} userId={} activatedBy={}",
+                    to, user.getId(), activatedBy);
+        } catch (MessagingException | RuntimeException e) {
+            audit.error("[RF13] failed to={} userId={} reason={}",
+                    to, user.getId(), e.toString());
+            log.error("[RF13] Falha ao enviar e-mail de ativacao", e);
         }
     }
 }

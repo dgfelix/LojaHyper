@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,6 +20,7 @@ import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "tb_user")
+@Audited
 @Setter
 @Getter
 @AllArgsConstructor
@@ -41,6 +44,7 @@ public class User implements UserDetails {
     @Size(min = 6)
     @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).*$",
         message = "{br.edu.utfpr.pb.pw44s.server.senha}")
+    @NotAudited
     private String password;
 
     @Email
@@ -57,9 +61,11 @@ public class User implements UserDetails {
     private Set<Role> roles = new HashSet<>();
 
     @Column(name = "activation_token")
+    @NotAudited
     private String activationToken;
 
     @Column(name = "activation_token_expires_at")
+    @NotAudited
     private LocalDateTime activationTokenExpiresAt;
 
     @Override
